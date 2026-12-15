@@ -31,11 +31,11 @@ features:
 
 ![Weftale 架构与文档体系重构对比图](/diagrams/architecture-comparison.svg)
 
-## 第一批已落盘骨架
+## 已落盘规范总览（第一批骨架 + Batch 2A 核心概念与运行时契约）
 
 | 类别 | 规范文件 | 核心覆盖内容 |
 | --- | --- | --- |
 | **总纲与决策** | [ADR 索引](/adr/) · [ADR-0001](/adr/ADR-0001-five-domain-architecture) · [ADR-0002](/adr/ADR-0002-studio-ide-sdk-boundary) · [ADR-0003](/adr/ADR-0003-telemetry-contract-and-gating) | 五域仓库划分、Studio IDE SDK 委派边界、`telemetry` 默认关闭与裁剪定案 |
-| **核心概念** | [单元四档分类与写边判据](/concepts/classification) | `data-pack / resource-pack / plugin / mod` 客观判定与 `policy` 无关性 |
-| **机器契约** | [发行配置 Profile](/specs/distribution/profile) · [Studio SDK 协议](/specs/editor/studio-sdk) · [遥测信封契约](/specs/telemetry/envelope) | 自动从 `schemas/*.schema.json` 转译渲染字段表、不变量与拒绝码 |
-| **治理与验证** | [双层文档与迁移清单](/governance/documentation-tiers) · [规范演进规程](/governance/spec-evolution) · [属性测试与形式化](/formal/) | 契约仓 vs 表层文档站分界、旧文稿净室拆解目录、Batch 2 迁移计划 |
+| **核心概念** | [四档分类](/concepts/classification) · [插槽与 policy](/concepts/slots-and-policy) · [信任与审计](/concepts/trust-and-audit) · [分发包与翻译层](/concepts/packages-and-translation) · [术语速查](/concepts/glossary) | 分类判据、删除测试、Mod 白名单、同 Realm 代价与知情权、协议中立原则 |
+| **机器契约** | [RPM 名单](/specs/runtime/rpm) · [内部剧本 IR](/specs/runtime/script-ir) · [发行 Profile](/specs/distribution/profile) · [Studio SDK](/specs/editor/studio-sdk) · [遥测信封](/specs/telemetry/envelope) | 自动从 `schemas/*.schema.json` 转译渲染字段表、不变量与拒绝码 |
+| **治理与验证** | [双层文档与迁移清单](/governance/documentation-tiers) · [规范演进规程](/governance/spec-evolution) · [属性测试与形式化](/formal/) | 契约仓 vs 表层文档站分界、Batch 2A/2B 拆解进度与验证流水线 |

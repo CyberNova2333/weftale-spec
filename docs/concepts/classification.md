@@ -12,3 +12,8 @@ Weftale 内核依据包内容角色与声明写边（Write Edges），将所有�
 ## 契约字段、不变量与错误码（由 Schema 自动生成）
 
 <SchemaTable name="unit-classification" />
+
+## 延伸规范
+
+- 数据包与资源包的「删除测试」、双类插槽与 `policy` 权限模型见 [插槽、策略与依赖级联](/concepts/slots-and-policy)。
+- 同 Realm 扩展代码的真实技术边界见 [信任边界、审计模型与知情权](/concepts/trust-and-audit)。

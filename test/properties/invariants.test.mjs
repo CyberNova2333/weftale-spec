@@ -8,6 +8,8 @@ import path from 'node:path';
 import { evaluateDistributionProfile } from '../../tools/evaluators/distribution-profile.mjs';
 import { classifyUnit } from '../../tools/evaluators/unit-classification.mjs';
 import { evaluateTelemetryEvent } from '../../tools/evaluators/telemetry-event.mjs';
+import { computeRpmManifestHash, evaluateRpm } from '../../tools/evaluators/rpm.mjs';
+import { evaluateScriptIr } from '../../tools/evaluators/script-ir.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const ajv = new Ajv2020({ allErrors: true, strict: false });
@@ -18,6 +20,12 @@ const distValidate = ajv.compile(
 );
 const telValidate = ajv.compile(
   JSON.parse(fs.readFileSync(path.join(ROOT, 'schemas/telemetry-event.schema.json'), 'utf8')),
+);
+const rpmValidate = ajv.compile(
+  JSON.parse(fs.readFileSync(path.join(ROOT, 'schemas/rpm.schema.json'), 'utf8')),
+);
+const irValidate = ajv.compile(
+  JSON.parse(fs.readFileSync(path.join(ROOT, 'schemas/script-ir.schema.json'), 'utf8')),
 );
 
 const arbHttpsOrigin = fc
@@ -232,6 +240,178 @@ test('属性验证 (INV-TEL-003..004): 注入禁忌键名、本机路径或超�
         assert.equal(res.errors.includes('TELEMETRY_LOCAL_PATH_LEAK'), true);
       },
     ),
+    { numRuns: 300 },
+  );
+});
+
+const shaHash = (hexChar) => `sha256:${hexChar.repeat(64)}`;
+
+test('属性验证 (INV-RPM-*): JCS manifestHash 确定性、抗篡改与 ask-on-use 异步前置', () => {
+  const arbPluginId = fc.constantFrom('kernel', 'asset', 'stage', 'scriptplay', 'save');
+  const arbRpmBody = fc
+    .record({
+      buildId: fc.stringMatching(/^2026\.12\.[0-9]{2}-[a-z0-9]{4,8}$/),
+      buildChannel: fc.constantFrom('release', 'debug'),
+      rootIds: fc.uniqueArray(arbPluginId, { minLength: 1, maxLength: 5 }),
+      servicePolicy: fc.constantFrom('closed', 'public', 'trusted'),
+      methodAsync: fc.boolean(),
+      slotKind: fc.constantFrom('registry', 'mechanism'),
+    })
+    .map((r) => ({
+      buildId: r.buildId,
+      buildChannel: r.buildChannel,
+      rootPlugins: r.rootIds.map((id, i) => ({
+        id,
+        contract: `${id}@${i + 1}`,
+        entryHash: shaHash(String((i % 9) + 1)),
+      })),
+      services: [
+        {
+          owner: 'stage',
+          id: 'stage:compose',
+          policy: r.servicePolicy,
+          invokePolicy: 'trusted',
+          methods: [
+            {
+              name: 'applyAction',
+              mode: 'write',
+              policy: r.methodAsync ? 'ask-on-use' : 'trusted',
+              async: r.methodAsync,
+            },
+          ],
+        },
+      ],
+      slots: [
+        {
+          owner: 'stage',
+          id: r.slotKind === 'registry' ? 'stage:cast-renderer@1' : 'stage:resolve-effect',
+          policy: 'public',
+          kind: r.slotKind,
+        },
+      ],
+      registries: [],
+      builtinPacks: [],
+    }));
+
+  fc.assert(
+    fc.property(arbRpmBody, (body) => {
+      const sealed = { ...body, manifestHash: computeRpmManifestHash(body) };
+      assert.equal(rpmValidate(sealed), true);
+      assert.equal(evaluateRpm(sealed).ok, true);
+
+      // 键顺序调换不影响 JCS manifestHash
+      const permuted = {
+        slots: sealed.slots,
+        manifestHash: sealed.manifestHash,
+        builtinPacks: sealed.builtinPacks,
+        registries: sealed.registries,
+        services: sealed.services,
+        rootPlugins: sealed.rootPlugins,
+        buildChannel: sealed.buildChannel,
+        buildId: sealed.buildId,
+      };
+      assert.equal(evaluateRpm(permuted).ok, true);
+
+      // 修改任意字段而保留旧哈希必定触发 RPM_MANIFEST_HASH_MISMATCH
+      const tampered = { ...sealed, buildId: `${sealed.buildId}-x` };
+      const tamperedRes = evaluateRpm(tampered);
+      assert.equal(tamperedRes.ok, false);
+      assert.equal(tamperedRes.errors.includes('RPM_MANIFEST_HASH_MISMATCH'), true);
+
+      // 强制同步方法设为 ask-on-use 必定触发 RPM_ASK_ON_USE_REQUIRES_ASYNC
+      const badSyncBody = {
+        ...body,
+        services: [
+          {
+            owner: 'stage',
+            id: 'stage:compose',
+            policy: 'closed',
+            methods: [{ name: 'badSync', mode: 'write', policy: 'ask-on-use', async: false }],
+          },
+        ],
+      };
+      const badSyncSealed = { ...badSyncBody, manifestHash: computeRpmManifestHash(badSyncBody) };
+      const syncRes = evaluateRpm(badSyncSealed);
+      assert.equal(syncRes.ok, false);
+      assert.equal(syncRes.errors.includes('RPM_ASK_ON_USE_REQUIRES_ASYNC'), true);
+    }),
+    { numRuns: 300 },
+  );
+});
+
+test('属性验证 (INV-IR-*): 随机剧本图满足静态边界，破坏拓扑、标签或版本必遭精确拒绝', () => {
+  const arbGraph = fc
+    .record({
+      irMinor: fc.constantFrom(0, 1, 2),
+      idNs: fc.stringMatching(/^[a-z]{3,8}\.[a-z]{3,8}:[a-z]{3,10}$/),
+      nodeNames: fc.uniqueArray(fc.stringMatching(/^node_[a-z0-9]{2,6}$/), {
+        minLength: 2,
+        maxLength: 5,
+      }),
+      dialogueText: fc.string({ minLength: 1, maxLength: 40 }),
+      edgeWeight: fc.integer({ min: 1, max: 100 }),
+    })
+    .map((r) => {
+      const entry = r.nodeNames[0];
+      const target = r.nodeNames[1];
+      const nodes = {};
+      for (const name of r.nodeNames) {
+        nodes[name] = {
+          body: [
+            { op: 'core:say', label: 'l1', args: { text: r.dialogueText } },
+            { op: 'core:end' },
+          ],
+        };
+      }
+      return {
+        ir: `1.${r.irMinor}`,
+        id: r.idNs,
+        entry,
+        nodes,
+        edges: [{ id: 'e_next', from: entry, to: target, weight: r.edgeWeight }],
+      };
+    });
+
+  fc.assert(
+    fc.property(arbGraph, (g) => {
+      assert.equal(irValidate(g), true);
+      assert.equal(evaluateScriptIr(g).ok, true);
+
+      // 破坏 entry 必触发 IR_ENTRY_NOT_FOUND
+      const badEntry = evaluateScriptIr({ ...g, entry: 'missing_entry_node' });
+      assert.equal(badEntry.errors.includes('IR_ENTRY_NOT_FOUND'), true);
+
+      // 破坏图内边目标必触发 IR_EDGE_NODE_NOT_FOUND
+      const badEdge = evaluateScriptIr({
+        ...g,
+        edges: [{ id: 'e_bad', from: g.entry, to: 'missing_target_node' }],
+      });
+      assert.equal(badEdge.errors.includes('IR_EDGE_NODE_NOT_FOUND'), true);
+
+      // 使用保留字 continue 作为边 id 必触发 IR_EDGE_ID_INVALID_OR_DUPLICATE
+      const badContinue = evaluateScriptIr({
+        ...g,
+        edges: [{ id: 'continue', from: g.entry, to: g.entry }],
+      });
+      assert.equal(badContinue.errors.includes('IR_EDGE_ID_INVALID_OR_DUPLICATE'), true);
+
+      // 在 ir 1.0 下对 core:cast 携带 params 必触发 IR_CAST_PARAMS_VERSION_OR_SIZE
+      const castParamsOn10 = {
+        ...g,
+        ir: '1.0',
+        nodes: {
+          ...g.nodes,
+          [g.entry]: {
+            body: [
+              { op: 'core:cast', args: { id: 'c1', action: 'change', params: { pose: 1 } } },
+              { op: 'core:end' },
+            ],
+          },
+        },
+      };
+      const badParamsVer = evaluateScriptIr(castParamsOn10);
+      assert.equal(badParamsVer.errors.includes('IR_CAST_PARAMS_VERSION_OR_SIZE'), true);
+    }),
     { numRuns: 300 },
   );
 });

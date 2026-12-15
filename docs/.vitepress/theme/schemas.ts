@@ -1,6 +1,8 @@
 import distributionProfile from '../../../schemas/distribution-profile.schema.json';
 import unitClassification from '../../../schemas/unit-classification.schema.json';
 import telemetryEvent from '../../../schemas/telemetry-event.schema.json';
+import rpmSchema from '../../../schemas/rpm.schema.json';
+import scriptIrSchema from '../../../schemas/script-ir.schema.json';
 
 export interface InvariantSpec {
   id: string;
@@ -24,6 +26,8 @@ export interface JsonSchemaNode {
   format?: string;
   minItems?: number;
   maxProperties?: number;
+  $ref?: string;
+  $defs?: Record<string, JsonSchemaNode>;
   required?: string[];
   properties?: Record<string, JsonSchemaNode>;
   items?: JsonSchemaNode;
@@ -36,4 +40,6 @@ export const SCHEMAS: Record<string, JsonSchemaNode> = {
   'distribution-profile': distributionProfile as JsonSchemaNode,
   'unit-classification': unitClassification as JsonSchemaNode,
   'telemetry-event': telemetryEvent as JsonSchemaNode,
+  rpm: rpmSchema as JsonSchemaNode,
+  'script-ir': scriptIrSchema as JsonSchemaNode,
 };

@@ -13,7 +13,31 @@ interface FieldRow {
   description: string;
 }
 
-function formatType(node: JsonSchemaNode): string {
+function resolveNode(
+  node: JsonSchemaNode | undefined,
+  root: JsonSchemaNode | undefined,
+  seenRefs: Set<string>,
+): { resolved: JsonSchemaNode | undefined; nextSeen: Set<string> } {
+  if (!node) return { resolved: undefined, nextSeen: seenRefs };
+  if (node.$ref && node.$ref.startsWith('#/$defs/') && root?.$defs) {
+    const defName = node.$ref.slice('#/$defs/'.length);
+    if (seenRefs.has(defName)) return { resolved: undefined, nextSeen: seenRefs };
+    const nextSeen = new Set(seenRefs);
+    nextSeen.add(defName);
+    return { resolved: root.$defs[defName], nextSeen };
+  }
+  return { resolved: node, nextSeen: seenRefs };
+}
+
+function formatType(node: JsonSchemaNode, root?: JsonSchemaNode): string {
+  if (node.$ref) {
+    const defName = node.$ref.replace('#/$defs/', '');
+    const resolved = root?.$defs?.[defName];
+    if (resolved?.const !== undefined || resolved?.enum || resolved?.pattern) {
+      return `${defName} (${formatType(resolved, root)})`;
+    }
+    return `ref:${defName}`;
+  }
   if (node.const !== undefined) {
     return `const: ${JSON.stringify(node.const)}`;
   }
@@ -21,7 +45,11 @@ function formatType(node: JsonSchemaNode): string {
     return node.enum.map((v) => JSON.stringify(v)).join(' | ');
   }
   if (node.type === 'array' && node.items) {
-    const inner = formatType(node.items);
+    const inner = node.items.$ref
+      ? node.items.$ref.replace('#/$defs/', '')
+      : node.items.properties
+        ? 'object'
+        : formatType(node.items, root);
     const minNote = node.minItems !== undefined ? ` (minItems=${node.minItems})` : '';
     return `array<${inner}>${minNote}`;
   }
@@ -35,28 +63,57 @@ function formatType(node: JsonSchemaNode): string {
 
 function flattenSchema(
   node: JsonSchemaNode | undefined,
+  root: JsonSchemaNode | undefined,
   prefix = '',
   rows: FieldRow[] = [],
+  seenRefs: Set<string> = new Set(),
+  depth = 0,
 ): FieldRow[] {
-  if (!node?.properties) return rows;
-  const reqSet = new Set(node.required ?? []);
-  for (const [key, child] of Object.entries(node.properties)) {
+  if (!node || depth > 5) return rows;
+  const { resolved, nextSeen } = resolveNode(node, root, seenRefs);
+  if (!resolved?.properties) return rows;
+
+  const reqSet = new Set(resolved.required ?? []);
+  for (const [key, child] of Object.entries(resolved.properties)) {
     const fieldPath = prefix ? `${prefix}.${key}` : key;
+    const { resolved: childResolved, nextSeen: childSeen } = resolveNode(child, root, nextSeen);
     rows.push({
       path: fieldPath,
-      typeLabel: formatType(child),
+      typeLabel: formatType(child, root),
       required: reqSet.has(key),
-      description: child.description ?? '',
+      description: child.description ?? childResolved?.description ?? '',
     });
-    if (child.properties) {
-      flattenSchema(child, fieldPath, rows);
+
+    if (childResolved?.properties) {
+      flattenSchema(childResolved, root, fieldPath, rows, childSeen, depth + 1);
+    } else if (childResolved?.type === 'array' && childResolved.items) {
+      const { resolved: itemResolved, nextSeen: itemSeen } = resolveNode(
+        childResolved.items,
+        root,
+        childSeen,
+      );
+      if (itemResolved?.properties) {
+        flattenSchema(itemResolved, root, `${fieldPath}[]`, rows, itemSeen, depth + 1);
+      }
+    } else if (
+      childResolved?.additionalProperties &&
+      typeof childResolved.additionalProperties === 'object'
+    ) {
+      const { resolved: valResolved, nextSeen: valSeen } = resolveNode(
+        childResolved.additionalProperties,
+        root,
+        childSeen,
+      );
+      if (valResolved?.properties) {
+        flattenSchema(valResolved, root, `${fieldPath}.*`, rows, valSeen, depth + 1);
+      }
     }
   }
   return rows;
 }
 
 const schema = computed(() => SCHEMAS[props.name]);
-const fields = computed(() => flattenSchema(schema.value));
+const fields = computed(() => flattenSchema(schema.value, schema.value));
 const invariants = computed(() => schema.value?.['x-invariants'] ?? []);
 const errorCodes = computed(() => schema.value?.['x-error-codes'] ?? []);
 </script>

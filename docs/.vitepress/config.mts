@@ -44,12 +44,18 @@ export default defineConfig({
         collapsed: false,
         items: [
           { text: '单元四档分类与写边判据', link: '/concepts/classification' },
+          { text: '插槽、policy 与依赖级联', link: '/concepts/slots-and-policy' },
+          { text: '信任边界、审计与知情权', link: '/concepts/trust-and-audit' },
+          { text: '分发包、翻译层与协议中立', link: '/concepts/packages-and-translation' },
+          { text: '核心术语速查', link: '/concepts/glossary' },
         ],
       },
       {
         text: '协议与 Schema 规范',
         collapsed: false,
         items: [
+          { text: '根插件名单（RPM v1）', link: '/specs/runtime/rpm' },
+          { text: '内部剧本 IR（Script Graph v1）', link: '/specs/runtime/script-ir' },
           { text: '发行配置（Distribution Profile）', link: '/specs/distribution/profile' },
           { text: 'Studio IDE SDK 委派协议', link: '/specs/editor/studio-sdk' },
           { text: '轻量遥测上报契约', link: '/specs/telemetry/envelope' },

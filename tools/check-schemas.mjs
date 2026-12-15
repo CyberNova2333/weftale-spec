@@ -6,6 +6,8 @@ import addFormats from 'ajv-formats';
 import { evaluateDistributionProfile } from './evaluators/distribution-profile.mjs';
 import { classifyUnit } from './evaluators/unit-classification.mjs';
 import { evaluateTelemetryEvent } from './evaluators/telemetry-event.mjs';
+import { evaluateRpm } from './evaluators/rpm.mjs';
+import { evaluateScriptIr } from './evaluators/script-ir.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -30,6 +32,20 @@ const SUITES = [
     conformanceDir: path.join(ROOT, 'conformance/telemetry'),
     schemaInvalidErrorCode: 'TELEMETRY_SCHEMA_INVALID',
     evaluate: (input) => evaluateTelemetryEvent(input),
+  },
+  {
+    name: 'rpm',
+    schemaFile: path.join(ROOT, 'schemas/rpm.schema.json'),
+    conformanceDir: path.join(ROOT, 'conformance/rpm'),
+    schemaInvalidErrorCode: 'RPM_SCHEMA_INVALID',
+    evaluate: (input) => evaluateRpm(input),
+  },
+  {
+    name: 'script-ir',
+    schemaFile: path.join(ROOT, 'schemas/script-ir.schema.json'),
+    conformanceDir: path.join(ROOT, 'conformance/script-ir'),
+    schemaInvalidErrorCode: 'IR_SCHEMA_INVALID',
+    evaluate: (input) => evaluateScriptIr(input),
   },
 ];
 
