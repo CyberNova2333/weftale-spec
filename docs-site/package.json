@@ -1,0 +1,17 @@
+{
+  "name": "weftale-spec-docs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Weftale · 织叙 独立契约与架构规范站 · VitePress",
+  "type": "module",
+  "scripts": {
+    "docs:dev": "vitepress dev",
+    "docs:build": "vitepress build",
+    "docs:preview": "vitepress preview"
+  },
+  "packageManager": "pnpm@12.6.0",
+  "devDependencies": {
+    "vitepress": "1.6.4",
+    "vue": "3.5.44"
+  }
+}

@@ -21,14 +21,15 @@
 - `conformance/`：跨仓共享的合法正例与预期拒绝对照黄金向量
 - `tools/`：参考判定器、Schema／黄金向量自检脚本与正文双向引用校验脚本
 - `test/properties/`：基于 `fast-check` 的核心不变量与裁剪闭包属性测试
-- `docs/`：按主题拆分的架构决策（ADR）、核心概念、协议规范、治理约定与 VitePress 浏览站源码
+- `docs-site/`：按主题拆分的架构决策（ADR）、核心概念、协议规范、治理约定与独立 VitePress 浏览站源码
 
 ## 本地命令
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
+pnpm --dir docs-site install --frozen-lockfile
 pnpm run check:schemas     # 编译全部 JSON Schema 并校验 conformance 正反例黄金向量
-pnpm run check:refs        # 核对 docs 引用与 Schema 不变量/错误码一致、断链与内容卫生
+pnpm run check:refs        # 核对 docs-site 引用与 Schema 不变量/错误码一致、断链与内容卫生
 pnpm run test:properties   # 运行 fast-check 属性测试
 pnpm run docs:build        # 构建 VitePress 规范浏览站
 pnpm run check             # 一次串行执行以上全部检查
@@ -49,4 +50,4 @@ pnpm run docs:dev          # 本地启动规范站开发预览
 
 - **Schemas & Conformance (`schemas/`, `conformance/`)**: JSON Schema 2020-12 definitions, invariant annotations (`INV-*`), error codes, and golden valid/invalid vectors — **Apache-2.0**.
 - **Reference Evaluators, Reference Checks & Property Tests (`tools/`, `test/properties/`)**: self-verifying pipeline (`pnpm run check`) combining Ajv validation, doc-to-schema reference checks, and `fast-check` property-based testing — **Apache-2.0**.
-- **Specification Prose & Diagrams (`docs/`, `README.md`)**: modular architectural docs and ADRs rendered with VitePress — **CC BY-SA 4.0** (bundled fonts & third-party libraries keep their original upstream licenses per `THIRD_PARTY_NOTICES.md`).
+- **Specification Prose & Diagrams (`docs-site/**/*.md`, `docs-site/public/diagrams/`, `README.md`)**: modular architectural docs and ADRs rendered with VitePress — **CC BY-SA 4.0** (bundled fonts & third-party libraries keep their original upstream licenses per `THIRD_PARTY_NOTICES.md`).

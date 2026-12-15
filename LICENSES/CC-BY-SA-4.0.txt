@@ -15,4 +15,4 @@ Under the following terms:
 - No additional restrictions: You may not apply legal terms or technological measures that legally restrict others from doing anything the license permits.
 
 Scope in `weftale-spec`:
-Applies solely to original specification prose and original architectural diagrams (`README.md`, `AGENTS.md`, `docs/**/*.md`, `docs/public/diagrams/**`, excluding any third-party assets). Machine-readable JSON Schemas, conformance test vectors, evaluators, verification scripts, property tests, and original site code are separately licensed under Apache-2.0 (see `./Apache-2.0.txt`).
+Applies solely to original specification prose and original architectural diagrams (`README.md`, `AGENTS.md`, `docs-site/**/*.md`, `docs-site/public/diagrams/**`, excluding any third-party assets). Machine-readable JSON Schemas, conformance test vectors, evaluators, verification scripts, property tests, and original site code are separately licensed under Apache-2.0 (see `./Apache-2.0.txt`).

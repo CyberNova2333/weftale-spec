@@ -18,14 +18,14 @@
 
 | 原文稿区段 | 目标迁入位置 | 当前迁移状态 | 拆解处理方式 |
 | --- | --- | --- | --- |
-| **第一部分 §1–§12** | `docs/concepts/` + [script-ir](/specs/runtime/script-ir) + `schemas/` | **已完成（Batch 2A）** | 四档分类、删除测试、双类插槽、写边与 `policy`、信任边界、知情权、包与翻译层、中立原则与剧本 IR 已完成净室迁移与 Schema 化 |
+| **第一部分 §1–§12** | `docs-site/concepts/` + [script-ir](/specs/runtime/script-ir) + `schemas/` | **已完成（Batch 2A）** | 四档分类、删除测试、双类插槽、写边与 `policy`、信任边界、知情权、包与翻译层、中立原则与剧本 IR 已完成净室迁移与 Schema 化 |
 | **第二部分 §14（RPM）** | [RPM 规范](/specs/runtime/rpm) + `schemas/rpm.schema.json` | **已完成（Batch 2A）** | `rpm.json` 全量字段、JCS `manifestHash`、热更新边界与 `N-1` 版本窗口已纳入黄金向量与属性测试 |
 | **附录 A（术语表）** | [核心术语速查](/concepts/glossary) | **已完成（Batch 2A）** | 融合五域新增术语形成统一词表 |
 | **第二部分 §13、§17–§18、§21** | [plugin-model](/specs/runtime/plugin-model) | **已完成（Batch 2B）** | 沉淀 `L1–L11`、`PK1–PK4`、`§21` 命名收口，并将核心能力、可选插件与独立外围仓库边界按五域重组 |
 | **第二部分 §15–§16（Guard 与签名/TOFU）** | [loader-and-guard](/specs/runtime/loader-and-guard) + [signing-and-tofu](/specs/security/signing-and-tofu) + `guard-admission.schema.json` | **已完成（Batch 2B）** | 双阶段 Guard、`loadManaged` 受管路径、`buildChannel` 硬边界、四态验签、`ML-DSA-65`/`SLH-DSA`、TOFU/UTS #39/SUI 与双源/商店信任存储完整 Schema 化 |
 | **第二部分 §19–§20、§22（Asset / GC / 平台）** | [asset-pipeline](/specs/runtime/asset-pipeline) + [orphan-gc](/specs/runtime/orphan-gc) + [host-matrix](/specs/platform/host-matrix) + 2 套新 Schema | **已完成（Batch 2B）** | 五段管线、`.variants.json` V1、`M1`、`schema: 2` 归属登记、`boot:settled` / 云同步传播、Web vs Tauri `R1–R6` 与横屏响应基准完整落盘 |
 | **附录 D（已裁定架构决策与有效 `TBD`）** | [ADR-0004](/adr/ADR-0004-same-realm-trust-boundary) – [ADR-0007](/adr/ADR-0007-n-minus-1-compatibility-and-slot-deprecation) + 上述规范正文 | **已完成（Batch 2B）** | 按同 Realm 边界、后量子锚点、`acgcore` WASM/隔离解码与 `N-1` 弃用生命周期归并为专题 ADR |
-| **第三／四部分（§23–§33）与附录 B** | `docs/governance/` + 五域各自仓库 `AGENTS.md` | **已替代** | 原单仓阶段施工流水与协作规范由五域架构 ADR、规范演进流程与各仓库协作护栏替代（未竟业务端点可在各外域独立增量建 Schema） |
+| **第三／四部分（§23–§33）与附录 B** | `docs-site/governance/` + 五域各自仓库 `AGENTS.md` | **已替代** | 原单仓阶段施工流水与协作规范由五域架构 ADR、规范演进流程与各仓库协作护栏替代（未竟业务端点可在各外域独立增量建 Schema） |
 
 ::: warning 严格排除清单（绝不迁入本仓或任何公开仓库）
 1. 原文稿中的**历史已删去原文片段**及过程版本号流水记录；

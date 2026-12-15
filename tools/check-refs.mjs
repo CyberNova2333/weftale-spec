@@ -3,12 +3,15 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const DOCS_DIR = path.join(ROOT, 'docs');
+const DOCS_DIR = path.join(ROOT, 'docs-site');
 const SCHEMAS_DIR = path.join(ROOT, 'schemas');
 
 function walkFiles(dir, predicate) {
   const results = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name === '.vitepress' || entry.name === '.git') {
+      continue;
+    }
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       results.push(...walkFiles(full, predicate));
@@ -37,7 +40,7 @@ for (const sf of schemaFiles) {
   }
 }
 
-// 2. 扫描全部 docs/**/*.md（排除 .vitepress 构建产物）
+// 2. 扫描全部 docs-site/**/*.md（排除 .vitepress 构建产物）
 const mdFiles = walkFiles(
   DOCS_DIR,
   (f) => f.endsWith('.md') && !f.includes(`${path.sep}.vitepress${path.sep}`),
@@ -132,7 +135,7 @@ for (const file of mdFiles) {
 for (const schemaName of expectedSchemas) {
   assert.ok(
     renderedSchemas.has(schemaName),
-    `schemas/${schemaName}.schema.json 未在任何 docs/**/*.md 中通过 <SchemaTable name="${schemaName}" /> 渲染`,
+    `schemas/${schemaName}.schema.json 未在任何 docs-site/**/*.md 中通过 <SchemaTable name="${schemaName}" /> 渲染`,
   );
 }
 

@@ -6,9 +6,9 @@
 
 | 资产 | 仓库路径 | 上游许可 | 随附许可文件 |
 | --- | --- | --- | --- |
-| IBM Plex Sans（Latin WOFF2） | `docs/.vitepress/theme/fonts/ibm-plex-sans-latin-*.woff2` | SIL Open Font License 1.1 (`OFL-1.1`) | `docs/.vitepress/theme/fonts/IBM-Plex-Sans-LICENSE.txt` |
-| JetBrains Mono（Latin WOFF2） | `docs/.vitepress/theme/fonts/jetbrains-mono-latin-500-normal.woff2` | SIL Open Font License 1.1 (`OFL-1.1`) | `docs/.vitepress/theme/fonts/LICENSE-jetbrains-mono.txt` |
-| Anime.js | `docs/.vitepress/theme/vendor/animejs/` | MIT License (`MIT`) | `docs/.vitepress/theme/vendor/animejs/LICENSE.md` |
+| IBM Plex Sans（Latin WOFF2） | `docs-site/.vitepress/theme/fonts/ibm-plex-sans-latin-*.woff2` | SIL Open Font License 1.1 (`OFL-1.1`) | `docs-site/.vitepress/theme/fonts/IBM-Plex-Sans-LICENSE.txt` |
+| JetBrains Mono（Latin WOFF2） | `docs-site/.vitepress/theme/fonts/jetbrains-mono-latin-500-normal.woff2` | SIL Open Font License 1.1 (`OFL-1.1`) | `docs-site/.vitepress/theme/fonts/LICENSE-jetbrains-mono.txt` |
+| Anime.js | `docs-site/.vitepress/theme/vendor/animejs/` | MIT License (`MIT`) | `docs-site/.vitepress/theme/vendor/animejs/LICENSE.md` |
 
 ## 2. 开发与自检依赖（`package.json` `devDependencies`）
 

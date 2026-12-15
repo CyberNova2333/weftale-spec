@@ -5,11 +5,11 @@ Copyright (c) 2026 CyberNova
 为兼顾规范文稿的署名共享开放性与下游实现、工具链及测试向量的广泛工程采用，本仓库（`weftale-spec`）按内容类别适用如下双重开源许可（**不适用 AGPLv3 附加条款**，使遵循本协议栈编写实现代码的各方免于传染顾虑）：
 
 1. **原创规范文档与原创图表 — Creative Commons Attribution-ShareAlike 4.0 International (`CC BY-SA 4.0`)**
-   - **适用范围**：本仓库内原创编写的规范正文、概念说明、架构决策（ADR）、演进提案（RFC）与原创架构图（包括 `README.md`、`AGENTS.md`、`docs/**/*.md`、`docs/public/diagrams/**`，不含另有声明的第三方资源）。
+   - **适用范围**：本仓库内原创编写的规范正文、概念说明、架构决策（ADR）、演进提案（RFC）与原创架构图（包括 `README.md`、`AGENTS.md`、`docs-site/**/*.md`、`docs-site/public/diagrams/**`，不含另有声明的第三方资源）。
    - **完整条款与官方文本**：见 [`LICENSES/CC-BY-SA-4.0.txt`](./LICENSES/CC-BY-SA-4.0.txt) 及 <https://creativecommons.org/licenses/by-sa/4.0/legalcode>。
 
 2. **机器可读契约、测试向量与校验代码 — Apache License, Version 2.0 (`Apache-2.0`)**
-   - **适用范围**：本仓库内全部 JSON Schema 定义（`schemas/**`）、黄金契约测试向量（`conformance/**`）、参考判定器与静态自校验脚本（`tools/**`）、属性测试与测试代码（`test/**`）、工作流配置（`.github/**`），以及原创编写的 VitePress 配置与主题代码（`docs/.vitepress/**` 中除去第三方字体与第三方依赖库的部分）。
+   - **适用范围**：本仓库内全部 JSON Schema 定义（`schemas/**`）、黄金契约测试向量（`conformance/**`）、参考判定器与静态自校验脚本（`tools/**`）、属性测试与测试代码（`test/**`）、工作流配置（`.github/**`），以及原创编写的 VitePress 配置与主题代码（`docs-site/.vitepress/**`、`docs-site/package.json`、`docs-site/pnpm-workspace.yaml` 中除去第三方字体与第三方依赖库的部分）。
    - **完整文本**：见 [`LICENSES/Apache-2.0.txt`](./LICENSES/Apache-2.0.txt)。
    - 下游客户端框架、分发工具、编辑器 IDE、扩展商店、服务端或第三方插件实现直接引用本仓库的 Schema、黄金测试向量或判定器代码时，适用 `Apache-2.0`，不会因此将下游独立实现代码置于 copyleft 许可约束下。
 
@@ -22,6 +22,6 @@ Copyright (c) 2026 CyberNova
 
 To balance copyleft documentation stewardship with friction-free engineering adoption across diverse runtimes, tooling, and third-party implementations, `weftale-spec` uses a clean dual-licensing model:
 
-- **Original specification prose & original diagrams** (`README.md`, `AGENTS.md`, `docs/**/*.md`, `docs/public/diagrams/**`): licensed under **CC BY-SA 4.0** (see `LICENSES/CC-BY-SA-4.0.txt`).
-- **Machine-readable JSON Schemas, conformance vectors, reference evaluators, scripts, property tests, and original theme code** (`schemas/**`, `conformance/**`, `tools/**`, `test/**`, `.github/**`, and original code in `docs/.vitepress/**`): licensed under **Apache-2.0** (see `LICENSES/Apache-2.0.txt`).
+- **Original specification prose & original diagrams** (`README.md`, `AGENTS.md`, `docs-site/**/*.md`, `docs-site/public/diagrams/**`): licensed under **CC BY-SA 4.0** (see `LICENSES/CC-BY-SA-4.0.txt`).
+- **Machine-readable JSON Schemas, conformance vectors, reference evaluators, scripts, property tests, and original theme code** (`schemas/**`, `conformance/**`, `tools/**`, `test/**`, `.github/**`, and original code in `docs-site/.vitepress/**`, `docs-site/package.json`): licensed under **Apache-2.0** (see `LICENSES/Apache-2.0.txt`).
 - **Third-party fonts and libraries**: governed strictly by their original upstream licenses as recorded in `THIRD_PARTY_NOTICES.md`.

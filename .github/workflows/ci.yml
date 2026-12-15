@@ -24,7 +24,9 @@ jobs:
           cache: 'pnpm'
 
       - name: 安装锁定依赖
-        run: pnpm install --frozen-lockfile
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm --dir docs-site install --frozen-lockfile --ignore-scripts
 
       - name: 运行全量契约与文档构建检查
         run: pnpm run check

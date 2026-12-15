@@ -1,0 +1,41 @@
+name: 规范站自动快照发布
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs-site/**'
+      - 'schemas/**'
+      - 'README.md'
+      - 'ASSETS_LICENSES.md'
+      - 'LICENSE*'
+      - 'LICENSES/**'
+      - 'THIRD_PARTY_NOTICES.md'
+      - '.github/workflows/docs-pages.yml'
+  workflow_dispatch:
+    inputs:
+      skip_deploy:
+        description: '仅构建并校验规范站，不更新公开快照'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-pages
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    uses: CyberNova2333/cybernova-docs/.github/workflows/build-snapshot.yml@d405d2bae339013751fd29f301054ee76af5b7c1
+    with:
+      skip_publish: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_deploy }}
+    secrets:
+      DOCS_DISPATCH_APP_CLIENT_ID: ${{ secrets.DOCS_DISPATCH_APP_CLIENT_ID }}
+      DOCS_DISPATCH_APP_PRIVATE_KEY: ${{ secrets.DOCS_DISPATCH_APP_PRIVATE_KEY }}
+      DOCS_DISPATCH_TOKEN: ${{ secrets.DOCS_DISPATCH_TOKEN }}

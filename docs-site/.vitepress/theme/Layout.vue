@@ -1,30 +1,49 @@
 <script setup lang="ts">
 import DefaultTheme from 'vitepress/theme';
 import { ref, computed, onMounted, watch } from 'vue';
-import { useRoute, useRouter } from 'vitepress';
-import { useData } from 'vitepress';
+import { useRoute, useRouter, useData, withBase } from 'vitepress';
 
 const route = useRoute();
 const router = useRouter();
-const { frontmatter } = useData();
+const { frontmatter, lang } = useData();
 
-const UI_COPY = {
-  readingLabel: '简约模式',
-  fullLabel: '质感模式',
-  readingMobileLabel: '简约模式（已开启）',
-  fullMobileLabel: '质感模式（已开启）',
-  readingTitle: '简约模式：已开启（极简阅读风格，点击切换质感模式）',
-  fullTitle: '简约模式：已关闭（点击开启）',
-  switchToFull: '切换到质感模式',
-  switchToReading: '切换到简约模式',
-  returnedHome: '已回到规范首页，为您恢复全效质感呈现。',
-  autoReading: '检测到您正在查阅规范条目，已自动切换克制阅读模式。',
-  undone: '已撤销自动简约模式，后续页面将保持质感呈现。',
-  manualReading: '已切换为简约模式，界面已精简为克制阅读风格。',
-  manualFull: '已切换为质感模式，视觉效果已恢复。',
-  undo: '点击撤销',
-  dismiss: '关闭提示',
+const UI_COPY_TABLE = {
+  zh: {
+    readingLabel: '简约模式',
+    fullLabel: '质感模式',
+    readingMobileLabel: '简约模式（已开启）',
+    fullMobileLabel: '质感模式（已开启）',
+    readingTitle: '简约模式：已开启（极简阅读风格，点击切换质感模式）',
+    fullTitle: '简约模式：已关闭（点击开启）',
+    switchToFull: '切换到质感模式',
+    switchToReading: '切换到简约模式',
+    returnedHome: '已回到规范首页，为您恢复全效质感呈现。',
+    autoReading: '检测到您正在查阅规范条目，已自动切换克制阅读模式。',
+    undone: '已撤销自动简约模式，后续页面将保持质感呈现。',
+    manualReading: '已切换为简约模式，界面已精简为克制阅读风格。',
+    manualFull: '已切换为质感模式，视觉效果已恢复。',
+    undo: '点击撤销',
+    dismiss: '关闭提示',
+  },
+  en: {
+    readingLabel: 'Reading mode',
+    fullLabel: 'Full effects',
+    readingMobileLabel: 'Reading mode (on)',
+    fullMobileLabel: 'Full effects (on)',
+    readingTitle: 'Reading mode: on. Switch to full effects.',
+    fullTitle: 'Reading mode: off. Switch to reading mode.',
+    switchToFull: 'Switch to full effects',
+    switchToReading: 'Switch to reading mode',
+    returnedHome: 'You are back on the spec home page. Full visual effects have been restored.',
+    autoReading: 'Reading mode is on to keep focus on the specification.',
+    undone: 'Automatic reading mode is off for future specification pages.',
+    manualReading: 'Reading mode is on with a minimal layout.',
+    manualFull: 'Full visual effects have been restored.',
+    undo: 'Undo',
+    dismiss: 'Dismiss notice',
+  },
 };
+const uiCopy = computed(() => (String(lang.value).toLowerCase().startsWith('en') ? UI_COPY_TABLE.en : UI_COPY_TABLE.zh));
 
 const STORAGE_KEY_AUTO_DISABLED = 'cbnv_serious_auto_disabled';
 const STORAGE_KEY_MANUAL = 'cbnv_serious_manual';
@@ -32,15 +51,17 @@ const STORAGE_KEY_MANUAL = 'cbnv_serious_manual';
 const isSeriousMode = ref(false);
 const showToast = ref(false);
 const toastKey = ref<keyof typeof UI_COPY | ''>('');
-const toastMessage = computed(() => (toastKey.value ? UI_COPY[toastKey.value] : ''));
+const toastMessage = computed(() => (toastKey.value ? uiCopy.value[toastKey.value] : ''));
 const hasUndoAction = ref(false);
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let previousPathWasHome = true;
 
 const isHome = computed(
   () =>
-    route.path === '/' ||
-    route.path === '/index.html' ||
+    route.path === withBase('/') ||
+    route.path === withBase('/index.html') ||
+    route.path === withBase('/en/') ||
+    route.path === withBase('/en/index.html') ||
     frontmatter.value?.layout === 'home',
 );
 
@@ -51,7 +72,7 @@ function applyMode(serious: boolean) {
   }
 }
 
-function triggerToast(messageKey: keyof typeof UI_COPY, showUndo = false, duration = 6500) {
+function triggerToast(messageKey: keyof typeof UI_COPY_TABLE.zh, showUndo = false, duration = 6500) {
   toastKey.value = messageKey;
   hasUndoAction.value = showUndo;
   showToast.value = true;
@@ -161,8 +182,8 @@ watch(
         type="button"
         class="cbnv-serious-toggle"
         :class="{ 'is-active': isSeriousMode }"
-        :title="isSeriousMode ? UI_COPY.readingTitle : UI_COPY.fullTitle"
-        :aria-label="isSeriousMode ? UI_COPY.switchToFull : UI_COPY.switchToReading"
+        :title="isSeriousMode ? uiCopy.readingTitle : uiCopy.fullTitle"
+        :aria-label="isSeriousMode ? uiCopy.switchToFull : uiCopy.switchToReading"
         @click="toggleManual"
       >
         <span class="cbnv-serious-toggle__icon" aria-hidden="true">
@@ -174,7 +195,7 @@ watch(
             <path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M3.4 3.4l2.1 2.1M10.5 10.5l2.1 2.1M3.4 12.6l2.1-2.1M10.5 5.5l2.1-2.1" />
           </svg>
         </span>
-        <span class="cbnv-serious-toggle__label">{{ isSeriousMode ? UI_COPY.readingLabel : UI_COPY.fullLabel }}</span>
+        <span class="cbnv-serious-toggle__label">{{ isSeriousMode ? uiCopy.readingLabel : uiCopy.fullLabel }}</span>
       </button>
     </template>
 
@@ -184,10 +205,10 @@ watch(
           type="button"
           class="cbnv-serious-toggle cbnv-serious-toggle--mobile"
           :class="{ 'is-active': isSeriousMode }"
-          :aria-label="isSeriousMode ? UI_COPY.switchToFull : UI_COPY.switchToReading"
+          :aria-label="isSeriousMode ? uiCopy.switchToFull : uiCopy.switchToReading"
           @click="toggleManual"
         >
-          <span class="cbnv-serious-toggle__label">{{ isSeriousMode ? UI_COPY.readingMobileLabel : UI_COPY.fullMobileLabel }}</span>
+          <span class="cbnv-serious-toggle__label">{{ isSeriousMode ? uiCopy.readingMobileLabel : uiCopy.fullMobileLabel }}</span>
         </button>
       </div>
     </template>
@@ -203,11 +224,11 @@ watch(
                 href="javascript:void(0)"
                 class="cbnv-serious-toast__undo"
                 @click.prevent="undoSerious"
-                >{{ UI_COPY.undo }}</a
+                >{{ uiCopy.undo }}</a
               >
             </span>
           </div>
-          <button type="button" class="cbnv-serious-toast__close" :aria-label="UI_COPY.dismiss" @click="showToast = false">
+          <button type="button" class="cbnv-serious-toast__close" :aria-label="uiCopy.dismiss" @click="showToast = false">
             ×
           </button>
         </div>

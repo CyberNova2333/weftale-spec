@@ -8,16 +8,14 @@
     "check:schemas": "node tools/check-schemas.mjs",
     "check:refs": "node tools/check-refs.mjs",
     "test:properties": "node --test test/properties/*.test.mjs",
-    "docs:dev": "vitepress dev docs",
-    "docs:build": "vitepress build docs",
-    "docs:preview": "vitepress preview docs",
+    "docs:dev": "pnpm --dir docs-site run docs:dev",
+    "docs:build": "pnpm --dir docs-site run docs:build",
+    "docs:preview": "pnpm --dir docs-site run docs:preview",
     "check": "pnpm run check:schemas && pnpm run check:refs && pnpm run test:properties && pnpm run docs:build"
   },
   "devDependencies": {
     "ajv": "8.17.1",
     "ajv-formats": "3.0.1",
-    "fast-check": "4.1.1",
-    "vitepress": "1.6.4",
-    "vue": "3.5.44"
+    "fast-check": "4.1.1"
   }
 }
