@@ -37,8 +37,8 @@ pnpm run docs:dev          # 本地启动规范站开发预览
 
 ## 开源许可说明
 
-- 原创规范正文与原创架构图：`CC BY-SA 4.0`（见 [`LICENSE`](./LICENSE) 与 [`LICENSE-CC-BY-SA-4.0.txt`](./LICENSE-CC-BY-SA-4.0.txt)）
-- JSON Schema、黄金测试向量、参考判定器、自检脚本、属性测试与原创站点代码：`Apache-2.0`（见 [`LICENSE-APACHE-2.0.txt`](./LICENSE-APACHE-2.0.txt)），确保下游实现代码无 copyleft 传染顾虑
+- 原创规范正文与原创架构图：`CC BY-SA 4.0`（见 [`LICENSE`](./LICENSE) 与 [`LICENSES/CC-BY-SA-4.0.txt`](./LICENSES/CC-BY-SA-4.0.txt)）
+- JSON Schema、黄金测试向量、参考判定器、自检脚本、属性测试与原创站点代码：`Apache-2.0`（见 [`LICENSES/Apache-2.0.txt`](./LICENSES/Apache-2.0.txt)），确保下游实现代码无 copyleft 传染顾虑
 - 随附第三方字体与脚本库保留各自原始许可（见 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)）
 
 ---
