@@ -8,6 +8,9 @@ import { classifyUnit } from './evaluators/unit-classification.mjs';
 import { evaluateTelemetryEvent } from './evaluators/telemetry-event.mjs';
 import { evaluateRpm } from './evaluators/rpm.mjs';
 import { evaluateScriptIr } from './evaluators/script-ir.mjs';
+import { evaluateGuardAdmission } from './evaluators/guard-admission.mjs';
+import { evaluateAssetVariants } from './evaluators/asset-variants.mjs';
+import { evaluateOrphanProvenance } from './evaluators/orphan-provenance.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -46,6 +49,27 @@ const SUITES = [
     conformanceDir: path.join(ROOT, 'conformance/script-ir'),
     schemaInvalidErrorCode: 'IR_SCHEMA_INVALID',
     evaluate: (input) => evaluateScriptIr(input),
+  },
+  {
+    name: 'guard-admission',
+    schemaFile: path.join(ROOT, 'schemas/guard-admission.schema.json'),
+    conformanceDir: path.join(ROOT, 'conformance/guard-admission'),
+    schemaInvalidErrorCode: 'GUARD_SCHEMA_INVALID',
+    evaluate: (input) => evaluateGuardAdmission(input),
+  },
+  {
+    name: 'asset-variants',
+    schemaFile: path.join(ROOT, 'schemas/asset-variants.schema.json'),
+    conformanceDir: path.join(ROOT, 'conformance/asset-variants'),
+    schemaInvalidErrorCode: 'ASSET_VARIANTS_SCHEMA_INVALID',
+    evaluate: (input) => evaluateAssetVariants(input),
+  },
+  {
+    name: 'orphan-provenance',
+    schemaFile: path.join(ROOT, 'schemas/orphan-provenance.schema.json'),
+    conformanceDir: path.join(ROOT, 'conformance/orphan-provenance'),
+    schemaInvalidErrorCode: 'ORPHAN_SCHEMA_INVALID',
+    evaluate: (input) => evaluateOrphanProvenance(input),
   },
 ];
 

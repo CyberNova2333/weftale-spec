@@ -87,7 +87,7 @@ for (const file of mdFiles) {
     totalInvRefsChecked += 1;
   }
 
-  for (const match of raw.matchAll(/\b(?:DIST|GUARD|TELEMETRY|RPM|IR)_[A-Z0-9_]+\b/g)) {
+  for (const match of raw.matchAll(/\b(?:DIST|GUARD|TELEMETRY|RPM|IR|ASSET|ORPHAN)_[A-Z0-9_]+\b/g)) {
     const errCode = match[0];
     if (NON_ERROR_IDENTIFIERS.has(errCode)) continue;
     assert.ok(knownErrorCodes.has(errCode), `${rel}: 引用了未在任何 Schema 定义的错误码 ${errCode}`);

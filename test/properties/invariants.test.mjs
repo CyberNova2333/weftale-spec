@@ -10,6 +10,9 @@ import { classifyUnit } from '../../tools/evaluators/unit-classification.mjs';
 import { evaluateTelemetryEvent } from '../../tools/evaluators/telemetry-event.mjs';
 import { computeRpmManifestHash, evaluateRpm } from '../../tools/evaluators/rpm.mjs';
 import { evaluateScriptIr } from '../../tools/evaluators/script-ir.mjs';
+import { evaluateGuardAdmission } from '../../tools/evaluators/guard-admission.mjs';
+import { evaluateAssetVariants, matchAssetVariants } from '../../tools/evaluators/asset-variants.mjs';
+import { evaluateOrphanProvenance } from '../../tools/evaluators/orphan-provenance.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const ajv = new Ajv2020({ allErrors: true, strict: false });
@@ -26,6 +29,15 @@ const rpmValidate = ajv.compile(
 );
 const irValidate = ajv.compile(
   JSON.parse(fs.readFileSync(path.join(ROOT, 'schemas/script-ir.schema.json'), 'utf8')),
+);
+const guardValidate = ajv.compile(
+  JSON.parse(fs.readFileSync(path.join(ROOT, 'schemas/guard-admission.schema.json'), 'utf8')),
+);
+const variantsValidate = ajv.compile(
+  JSON.parse(fs.readFileSync(path.join(ROOT, 'schemas/asset-variants.schema.json'), 'utf8')),
+);
+const orphanValidate = ajv.compile(
+  JSON.parse(fs.readFileSync(path.join(ROOT, 'schemas/orphan-provenance.schema.json'), 'utf8')),
 );
 
 const arbHttpsOrigin = fc
@@ -411,6 +423,204 @@ test('属性验证 (INV-IR-*): 随机剧本图满足静态边界，破坏拓扑�
       };
       const badParamsVer = evaluateScriptIr(castParamsOn10);
       assert.equal(badParamsVer.errors.includes('IR_CAST_PARAMS_VERSION_OR_SIZE'), true);
+    }),
+    { numRuns: 300 },
+  );
+});
+
+test('属性验证 (INV-GUARD-*): release 未签名代码必拒、assets/sui 绝对禁止、fail-closed 压过 pending', () => {
+  const arbGuardInput = fc
+    .record({
+      buildChannel: fc.constantFrom('release', 'debug'),
+      unitKind: fc.constantFrom('datapack', 'resourcepack', 'plugin', 'mod', 'codec'),
+      sigState: fc.constantFrom('valid', 'invalid', 'unsigned'),
+      revoked: fc.boolean(),
+      listed: fc.boolean(),
+      keyConflict: fc.boolean(),
+      unsignedApproved: fc.boolean(),
+      hasSecureUiAssets: fc.boolean(),
+      touchesDecodePath: fc.boolean(),
+      requiresConsent: fc.boolean(),
+      indeterminate: fc.boolean(),
+      isolated: fc.boolean(),
+    })
+    .map((r) => {
+      const hasCode = r.unitKind === 'plugin' || r.unitKind === 'mod' || r.unitKind === 'codec';
+      return {
+        schemaVersion: '1.0.0',
+        buildChannel: r.buildChannel,
+        boot: { rpmHashMatches: true, rootEntryMatches: true },
+        unit: {
+          id: 'prop.guard-unit',
+          kind: r.unitKind,
+          hasCode,
+          hasSecureUiAssets: r.hasSecureUiAssets,
+          touchesDecodePath: r.touchesDecodePath,
+          declaresPersistence: hasCode,
+          contractCompatible: true,
+          irSupported: true,
+          budgetOk: true,
+          isolated: r.unitKind === 'codec' ? r.isolated : false,
+          slotDeclared: true,
+          targetPolicy: 'public',
+          slotReplaceTaken: false,
+          slotNameTaken: false,
+          capAvailable: true,
+          requiresConsent: r.requiresConsent,
+          indeterminate: r.indeterminate,
+        },
+        signature: {
+          state: r.sigState,
+          revoked: r.sigState === 'valid' ? r.revoked : false,
+          listed: r.sigState === 'valid' ? r.listed : false,
+          keyConflict: r.sigState === 'valid' ? r.keyConflict : false,
+          unsignedApproved: r.sigState === 'unsigned' ? r.unsignedApproved : true,
+        },
+        publisherName: {
+          raw: 'Property Publisher',
+          hasForbiddenChar: false,
+          confusable: false,
+          charsetValid: true,
+        },
+      };
+    });
+
+  fc.assert(
+    fc.property(arbGuardInput, (input) => {
+      assert.equal(guardValidate(input), true);
+      const res = evaluateGuardAdmission(input);
+
+      // INV-GUARD-002: assets/sui/ 命中必 reject
+      if (input.unit.hasSecureUiAssets) {
+        assert.equal(res.verdict, 'reject');
+        assert.equal(res.errors.includes('GUARD_SECURE_UI_OVERRIDE'), true);
+      }
+      // INV-GUARD-003: 数据/资源包碰解码必 reject
+      if ((input.unit.kind === 'datapack' || input.unit.kind === 'resourcepack') && input.unit.touchesDecodePath) {
+        assert.equal(res.verdict, 'reject');
+        assert.equal(res.errors.includes('GUARD_DECODE_PATH_FORBIDDEN'), true);
+      }
+      // INV-GUARD-001: release 未签名代码必 reject
+      if (input.buildChannel === 'release' && input.unit.hasCode && input.signature.state === 'unsigned') {
+        assert.equal(res.verdict, 'reject');
+        assert.equal(res.errors.includes('GUARD_UNSIGNED_IN_RELEASE'), true);
+      }
+      // INV-GUARD-004: indeterminate / invalid / revoked 绝不放行或落入 pending
+      if (
+        input.unit.indeterminate ||
+        input.signature.state === 'invalid' ||
+        (input.signature.state === 'valid' && input.signature.revoked)
+      ) {
+        assert.equal(res.verdict, 'reject');
+        assert.equal(res.pendingCodes.length, 0);
+      }
+    }),
+    { numRuns: 500 },
+  );
+});
+
+test('属性验证 (INV-ASSET-*): 自动变体规则满足体积／条数限制、语言 ASCII 小写精确匹配与顺序去重', () => {
+  const arbVariantName = fc.stringMatching(/^[a-z0-9][a-z0-9_-]{1,12}$/);
+  const arbAs = fc.constantFrom('bytes', 'text', 'json', 'texture', 'stream', 'font');
+  const arbRule = fc
+    .record({
+      as: arbAs,
+      useLang: fc.boolean(),
+      lang: fc.constantFrom('zh-CN', 'ZH-cn', 'ja', 'en-US'),
+      useTier: fc.boolean(),
+      tier: fc.constantFrom('unknown', 'low', 'standard'),
+      variants: fc.array(arbVariantName, { minLength: 1, maxLength: 6 }),
+    })
+    .map((r) => ({
+      as: r.as,
+      ...(r.useLang || r.useTier
+        ? {
+            when: {
+              ...(r.useLang ? { language: r.lang } : {}),
+              ...(r.useTier ? { tier: r.tier } : {}),
+            },
+          }
+        : {}),
+      variants: r.variants,
+    }));
+
+  fc.assert(
+    fc.property(
+      fc.array(arbRule, { minLength: 0, maxLength: 16 }),
+      arbAs,
+      fc.constantFrom('zh-CN', 'zh-cn', 'ja', 'und'),
+      fc.constantFrom('unknown', 'low', 'standard'),
+      (rules, targetAs, envLang, envTier) => {
+        const doc = { format: 1, rules };
+        assert.equal(variantsValidate(doc), true);
+        assert.equal(evaluateAssetVariants(doc).ok, true);
+
+        const matched1 = matchAssetVariants(doc, targetAs, { language: envLang, tier: envTier });
+        const matched2 = matchAssetVariants(doc, targetAs, {
+          language: envLang.toUpperCase(),
+          tier: envTier,
+        });
+
+        // INV-ASSET-004: 语言匹配仅忽略 ASCII 大小写，且输出去重保持顺序
+        assert.deepEqual(matched1, matched2);
+        assert.equal(new Set(matched1).size, matched1.length);
+
+        // INV-ASSET-003: 注入路径穿越变体名必触发 ASSET_VARIANTS_NAME_UNSAFE
+        const badDoc = { format: 1, rules: [{ as: 'texture', variants: ['../evil'] }] };
+        const badRes = evaluateAssetVariants(badDoc);
+        assert.equal(badRes.ok, false);
+        assert.equal(badRes.errors.includes('ASSET_VARIANTS_NAME_UNSAFE'), true);
+      },
+    ),
+    { numRuns: 300 },
+  );
+});
+
+test('属性验证 (INV-ORPHAN-*): 孤儿归属 v2 时间单调、blockId 三元组校验与绝对路径防泄露', () => {
+  const arbProvenance = fc
+    .record({
+      unitId: fc.stringMatching(/^[a-z0-9]{3,8}\.[a-z0-9-]{3,12}$/),
+      unitName: fc.stringMatching(/^Unit [A-Z][a-z]{2,10}$/),
+      minor: fc.nat(20),
+      scope: fc.constantFrom('public', 'save'),
+      slot: fc.constantFrom('01', '02', 'cache-01'),
+      ns: fc.stringMatching(/^[a-z][a-z0-9_]{2,12}$/),
+      bytes: fc.nat(100_000_000),
+      firstWrittenAt: fc.integer({ min: 1_700_000_000_000, max: 1_800_000_000_000 }),
+      delta: fc.nat(86_400_000 * 60),
+      cleanable: fc.constantFrom('public', 'closed'),
+    })
+    .map((r) => ({
+      schema: 2,
+      unitId: r.unitId,
+      unitName: r.unitName,
+      version: `1.${r.minor}.0`,
+      blockId: JSON.stringify([r.scope, r.slot, r.ns]),
+      summary: `数据块 ${r.slot}:${r.ns}`,
+      bytes: r.bytes,
+      firstWrittenAt: r.firstWrittenAt,
+      lastClaimedAt: r.firstWrittenAt + r.delta,
+      cleanable: r.cleanable,
+    }));
+
+  fc.assert(
+    fc.property(arbProvenance, (rec) => {
+      assert.equal(orphanValidate(rec), true);
+      assert.equal(evaluateOrphanProvenance(rec).ok, true);
+
+      // INV-ORPHAN-002: 时间倒流必被拒
+      if (rec.firstWrittenAt > 0) {
+        const regressed = { ...rec, lastClaimedAt: rec.firstWrittenAt - 1 };
+        const regRes = evaluateOrphanProvenance(regressed);
+        assert.equal(regRes.ok, false);
+        assert.equal(regRes.errors.includes('ORPHAN_TIMESTAMP_REGRESSION'), true);
+      }
+
+      // INV-ORPHAN-004: 摘要中混入本机绝对路径必触发 ORPHAN_SUMMARY_PATH_LEAK
+      const leaked = { ...rec, summary: '/Users/demo-player/saves/slot01.json' };
+      const leakRes = evaluateOrphanProvenance(leaked);
+      assert.equal(leakRes.ok, false);
+      assert.equal(leakRes.errors.includes('ORPHAN_SUMMARY_PATH_LEAK'), true);
     }),
     { numRuns: 300 },
   );
