@@ -14,8 +14,8 @@ flowchart TB
   LP -->|"实现位 (Map + 选择指针)"| SP
   MOD["Mod（写边单元）"] -->|"挂接机制插槽（public / trusted）"| LP
   PLG["Plugin（零写边）"] -->|"登记实现位条目（public）"| SP
-  RP["资源包（resource-pack）"] -->|"覆盖 VPath 资产"| SP
-  DP["数据包（data-pack）"] -->|"叠加 registry 分层数据"| LP
+  RP["资源包（resourcepack）"] -->|"覆盖 VPath 资产"| SP
+  DP["数据包（datapack）"] -->|"叠加 registry 分层数据"| LP
 ```
 
 ### 正交判据

@@ -16,7 +16,7 @@
 | **机制插槽（Mechanism Slot）** | `kind = "mechanism"` 的改写型挂接位（`@before` / `@after` / `@replace`），Mod 专属 | 运行时内核 |
 | **根插件名单（RPM）** | 构建脚本自动生成并由 `manifestHash` 封缄的清单，充当准入、审计与兼容校验权威源 | 构建与内核 |
 | **发行配置（Distribution Profile）** | 制作方声明成品开放／封闭特性矩阵的声明式契约，驱动构建期硬裁剪 | 分发框架 |
-| **写边 / 读边** | 读边不改他人可观测行为；写边指声明 `hooks` / `intercepts` / `isolateProvides` / `invokes`，是判为 Mod 的唯一依据 | 准入与分类 |
+| **写边 / 读边** | 读边不改他人可观测行为；写边指声明 `hooks` / `intercepts` / `isolateProvides`，是判为 Mod 的唯一依据（`invokes` 为受控调用预声明，不升档为 Mod） | 准入与分类 |
 | **删除测试** | 移除某无代码单元后逻辑流程是否仍完整运行，用以区分资源包与数据包 | 内容分类 |
 | **`policy`** | 被作用目标自身静态声明的开放度（`closed` / `public` / `trusted` / `ask-on-use`），只管放行不管分类 | 准入与授权 |
 | **内部剧本 IR** | 「顶层节点图 + 节点内线性指令流」构成的输入源中立中间表示 | 剧本与翻译 |

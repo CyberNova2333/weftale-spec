@@ -193,12 +193,17 @@ test('属性验证 (INV-CLASS-001..005): policy 变化永不改变四档分类�
 
         // INV-CLASS-001 & INV-CLASS-004: 客观档次规则
         if (contentRole === 'data') {
-          assert.equal(r1.computedKind, 'data-pack');
+          assert.equal(r1.computedKind, 'datapack');
+          if (invokes.length > 0) {
+            const badInv = classifyUnit({ ...base, declaredKind: 'datapack', hasExecutableCode: false, policy: p1 });
+            assert.equal(badInv.ok, false);
+            assert.equal(badInv.errors.includes('GUARD_CODE_IN_NON_CODE_PACK'), true);
+          }
         } else if (contentRole === 'resource') {
-          assert.equal(r1.computedKind, 'resource-pack');
+          assert.equal(r1.computedKind, 'resourcepack');
         } else {
           const hasAnyWrite =
-            hooks.length + intercepts.length + isolateProvides.length + invokes.length > 0;
+            hooks.length + intercepts.length + isolateProvides.length > 0;
           assert.equal(r1.computedKind, hasAnyWrite ? 'mod' : 'plugin');
         }
 
@@ -432,7 +437,7 @@ test('属性验证 (INV-GUARD-*): release 未签名代码必拒、assets/sui 绝
   const arbGuardInput = fc
     .record({
       buildChannel: fc.constantFrom('release', 'debug'),
-      unitKind: fc.constantFrom('datapack', 'resourcepack', 'plugin', 'mod', 'codec'),
+      unitKind: fc.constantFrom('datapack', 'resourcepack', 'plugin', 'mod'),
       sigState: fc.constantFrom('valid', 'invalid', 'unsigned'),
       revoked: fc.boolean(),
       listed: fc.boolean(),
@@ -442,10 +447,12 @@ test('属性验证 (INV-GUARD-*): release 未签名代码必拒、assets/sui 绝
       touchesDecodePath: fc.boolean(),
       requiresConsent: fc.boolean(),
       indeterminate: fc.boolean(),
+      requiresIsolation: fc.boolean(),
       isolated: fc.boolean(),
     })
     .map((r) => {
-      const hasCode = r.unitKind === 'plugin' || r.unitKind === 'mod' || r.unitKind === 'codec';
+      const hasCode = r.unitKind === 'plugin' || r.unitKind === 'mod';
+      const reqIso = r.unitKind === 'plugin' && r.requiresIsolation;
       return {
         schemaVersion: '1.0.0',
         buildChannel: r.buildChannel,
@@ -460,7 +467,8 @@ test('属性验证 (INV-GUARD-*): release 未签名代码必拒、assets/sui 绝
           contractCompatible: true,
           irSupported: true,
           budgetOk: true,
-          isolated: r.unitKind === 'codec' ? r.isolated : false,
+          requiresIsolation: reqIso,
+          isolated: reqIso ? r.isolated : false,
           slotDeclared: true,
           targetPolicy: 'public',
           slotReplaceTaken: false,
@@ -504,6 +512,11 @@ test('属性验证 (INV-GUARD-*): release 未签名代码必拒、assets/sui 绝
       if (input.buildChannel === 'release' && input.unit.hasCode && input.signature.state === 'unsigned') {
         assert.equal(res.verdict, 'reject');
         assert.equal(res.errors.includes('GUARD_UNSIGNED_IN_RELEASE'), true);
+      }
+      // 强制隔离单元未隔离必 reject
+      if (input.unit.requiresIsolation && !input.unit.isolated) {
+        assert.equal(res.verdict, 'reject');
+        assert.equal(res.errors.includes('GUARD_ISOLATION_REQUIRED'), true);
       }
       // INV-GUARD-004: indeterminate / invalid / revoked 绝不放行或落入 pending
       if (

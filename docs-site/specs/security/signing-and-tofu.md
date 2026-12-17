@@ -6,7 +6,7 @@
 
 ### 适用范围
 
-- **代码单元（`plugin` / `mod` / `codec`）**：`release` 构建下**强制携带有效密码学签名**，未签名一律以 `GUARD_UNSIGNED_IN_RELEASE` 拒绝（`INV-GUARD-001`）；仅在 `debug` 构建允许走「首次批准 + 变更重审」通道。
+- **代码单元（`plugin` / `mod`，含强制隔离执行的编解码 `plugin`）**：`release` 构建下**强制携带有效密码学签名**，未签名一律以 `GUARD_UNSIGNED_IN_RELEASE` 拒绝（`INV-GUARD-001`）；仅在 `debug` 构建允许走「首次批准 + 变更重审」通道。
 - **数据单元（`datapack` / `resourcepack`）**：不强制签名；其安全性由「数据结构边界 + 资源路径约束 + 安全关键 UI 对资源包完全免疫（`SUI1–SUI3`）」共同保证，同时仍须过归档哈希变更审计（`UA1–UA4`）。
 
 ### 严禁混淆的四态结果
