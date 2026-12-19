@@ -1,6 +1,8 @@
 # Weftale · 织叙 — 契约与规范仓 (`weftale-spec`)
 
-[English Summary](#english-summary)
+[English](README.en.md) | 简体中文
+
+在线规范站：<https://docs.cbnv.me/weftale-spec/>
 
 本仓库是 **Weftale · 织叙** 五域架构的独立底层契约与设计规范仓库，面向框架维护者、插件作者与工具链开发者，作为跨仓共享的**唯一架构与协议事实源**。面向玩家与内容创作者的上手指南与通俗说明保留在主仓表层文档站，不再在本仓库混写。
 

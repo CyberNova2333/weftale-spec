@@ -29,6 +29,7 @@ concurrency:
 
 jobs:
   snapshot:
+    name: 发布文档站快照
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: write
